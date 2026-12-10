@@ -8,12 +8,14 @@ import { Users, Send, CheckCircle2 } from 'lucide-react';
 import './FindTeammates.css';
 
 export const FindTeammates = () => {
-  const { users, projects, currentUser } = useContext(AppContext);
+  const { users, projects, invitations, inviteTeammate, currentUser } = useContext(AppContext);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [experienceFilter, setExperienceFilter] = useState('All');
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [selectedRole, setSelectedRole] = useState('Frontend Contributor');
+  const [inviteError, setInviteError] = useState('');
   const [inviteSent, setInviteSent] = useState(false);
 
   // My created projects where I can invite teammates
@@ -39,12 +41,20 @@ export const FindTeammates = () => {
     if (myCreatedProjects.length > 0) {
       setSelectedProjectId(myCreatedProjects[0].id);
     }
+    setSelectedRole('Frontend Contributor');
+    setInviteError('');
     setInviteSent(false);
   };
 
   const handleSendInvite = (e) => {
     e.preventDefault();
-    setInviteSent(true);
+    setInviteError('');
+    const res = inviteTeammate(selectedProjectId, selectedStudent.id, selectedRole);
+    if (res?.success) {
+      setInviteSent(true);
+    } else {
+      setInviteError(res?.message || 'Unable to send invitation.');
+    }
   };
 
   return (
@@ -87,6 +97,12 @@ export const FindTeammates = () => {
         <span>Found <strong>{filteredUsers.length}</strong> available student collaborators</span>
       </div>
 
+      {myCreatedProjects.length === 0 && (
+        <div className="alert alert-info" style={{ marginBottom: '1.25rem' }}>
+          Want to invite classmates to collaborate? Create your first project to unlock direct team invitations.
+        </div>
+      )}
+
       {/* Student Cards Grid */}
       {filteredUsers.length > 0 ? (
         <div className="grid-3">
@@ -117,21 +133,48 @@ export const FindTeammates = () => {
       >
         {!inviteSent ? (
           <form onSubmit={handleSendInvite} className="invite-modal-form">
+            {inviteError && <div className="alert alert-error">{inviteError}</div>}
             <p className="invite-desc">
-              Select a project to invite <strong>{selectedStudent?.name}</strong> to join your team.
+              Select a project and team role to invite <strong>{selectedStudent?.name}</strong>.
             </p>
 
             <div className="input-group">
               <label className="input-label">Select Project</label>
               <select
                 value={selectedProjectId}
-                onChange={(e) => setSelectedProjectId(e.target.value)}
+                onChange={(e) => {
+                  setSelectedProjectId(e.target.value);
+                  setInviteError('');
+                }}
                 className="input-element input-select"
                 required
               >
-                {myCreatedProjects.map(p => (
-                  <option key={p.id} value={p.id}>{p.title} ({p.category})</option>
-                ))}
+                {myCreatedProjects.map(p => {
+                  const alreadyInTeam = (p.members || []).some(m => m.id === selectedStudent?.id);
+                  const alreadyInvited = (invitations || []).some(
+                    inv => inv.projectId === p.id && inv.userId === selectedStudent?.id
+                  );
+                  return (
+                    <option key={p.id} value={p.id}>
+                      {p.title} ({p.category}){alreadyInTeam ? ' — Already in Team' : alreadyInvited ? ' — Invited' : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            <div className="input-group">
+              <label className="input-label">Proposed Role</label>
+              <select
+                value={selectedRole}
+                onChange={(e) => setSelectedRole(e.target.value)}
+                className="input-element input-select"
+              >
+                <option value="Frontend Contributor">Frontend Contributor</option>
+                <option value="Backend Developer">Backend Developer</option>
+                <option value="UI/UX Designer">UI/UX Designer</option>
+                <option value="QA & Documentation">QA &amp; Documentation</option>
+                <option value="Collaborator">Collaborator</option>
               </select>
             </div>
 
@@ -148,7 +191,7 @@ export const FindTeammates = () => {
           <div className="modal-join-confirm">
             <CheckCircle2 size={44} className="icon-success" />
             <p>
-              An invitation to join <strong>{myCreatedProjects.find(p => p.id === selectedProjectId)?.title}</strong> has been sent to {selectedStudent?.name}!
+              An invitation as <strong>{selectedRole}</strong> to join <strong>{myCreatedProjects.find(p => p.id === selectedProjectId)?.title}</strong> has been sent to {selectedStudent?.name}!
             </p>
             <Button variant="copper" onClick={() => setSelectedStudent(null)}>
               Done

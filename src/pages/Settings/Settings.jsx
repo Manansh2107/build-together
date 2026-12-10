@@ -1,27 +1,25 @@
-import React, { useContext, useState } from 'react';
-import { Settings as SettingsIcon, RotateCcw, Save, ShieldAlert, Check } from 'lucide-react';
+import React, { useContext, useState, useEffect } from 'react';
+import { Save } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
 import { Button } from '../../components/Button/Button';
-import { Input } from '../../components/Input/Input';
 import './Settings.css';
 
 export const Settings = () => {
-  const { currentUser, updateProfile, resetDemoData } = useContext(AppContext);
-  const [emailNotifs, setEmailNotifs] = useState(true);
-  const [taskReminders, setTaskReminders] = useState(true);
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  const { preferences, updatePreferences } = useContext(AppContext);
+  const [emailNotifs, setEmailNotifs] = useState(preferences?.emailNotifs ?? true);
+  const [taskReminders, setTaskReminders] = useState(preferences?.taskReminders ?? true);
+  const [statusMessage, setStatusMessage] = useState('');
+
+  useEffect(() => {
+    setEmailNotifs(preferences?.emailNotifs ?? true);
+    setTaskReminders(preferences?.taskReminders ?? true);
+  }, [preferences]);
 
   const handleSavePreferences = (e) => {
     e.preventDefault();
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
-  };
-
-  const handleResetData = () => {
-    if (window.confirm("Reset all browser localStorage demo data back to default initial values?")) {
-      resetDemoData();
-      alert("Local data has been restored to default state.");
-    }
+    updatePreferences({ emailNotifs, taskReminders });
+    setStatusMessage('Preferences updated successfully!');
+    setTimeout(() => setStatusMessage(''), 3000);
   };
 
   return (
@@ -29,10 +27,10 @@ export const Settings = () => {
       <div className="page-header">
         <span className="section-subtitle">PLATFORM PREFERENCES</span>
         <h1 className="page-title">Settings</h1>
-        <p className="page-subtitle">Manage your account preferences and browser localStorage state.</p>
+        <p className="page-subtitle">Manage your account and notification preferences.</p>
       </div>
 
-      {savedSuccess && <div className="alert alert-success">Preferences updated successfully!</div>}
+      {statusMessage && <div className="alert alert-success">{statusMessage}</div>}
 
       <div className="settings-grid card">
         <form onSubmit={handleSavePreferences} className="settings-form">
@@ -71,20 +69,6 @@ export const Settings = () => {
             </Button>
           </div>
         </form>
-
-        <section className="settings-section danger-zone">
-          <div className="danger-header">
-            <ShieldAlert size={20} className="icon-error" />
-            <h3>Demo Data Reset Tool</h3>
-          </div>
-          <p className="danger-desc">
-            If you have added or modified projects/tasks during testing and want to reset all data back to the default dataset, click reset below.
-          </p>
-
-          <Button type="button" variant="danger" icon={RotateCcw} onClick={handleResetData}>
-            Reset Demo Data (localStorage)
-          </Button>
-        </section>
       </div>
     </div>
   );

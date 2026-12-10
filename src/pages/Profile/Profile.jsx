@@ -1,10 +1,11 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { User, Award, Clock, Mail, Edit, Save, Check, FolderKanban } from 'lucide-react';
+import { User, Award, Clock, Mail, Edit, Save, Check, FolderKanban, Github } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
 import { Button } from '../../components/Button/Button';
 import { Input } from '../../components/Input/Input';
 import { ProjectCard } from '../../components/ProjectCard/ProjectCard';
+import { GoogleLogo } from '../../components/SocialAuthModal/SocialAuthModal';
 import './Profile.css';
 
 export const Profile = () => {
@@ -17,6 +18,8 @@ export const Profile = () => {
 
   const [activeTab, setActiveTab] = useState('about');
   const [isEditing, setIsEditing] = useState(false);
+  const [editError, setEditError] = useState('');
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   // Form state for self-editing
   const [editForm, setEditForm] = useState({
@@ -29,6 +32,22 @@ export const Profile = () => {
     interests: (targetUser?.interests || []).join(', '),
     availability: targetUser?.availability || '10 hrs/week'
   });
+
+  useEffect(() => {
+    if (!targetUser) return;
+    setEditForm({
+      name: targetUser.name || '',
+      phone: targetUser.phone || '9876543210',
+      course: targetUser.course || '',
+      year: targetUser.year || '',
+      bio: targetUser.bio || '',
+      skills: (targetUser.skills || []).join(', '),
+      interests: (targetUser.interests || []).join(', '),
+      availability: targetUser.availability || '10 hrs/week'
+    });
+    setIsEditing(false);
+    setEditError('');
+  }, [targetUser?.id]);
 
   if (!targetUser) {
     return (
@@ -48,21 +67,36 @@ export const Profile = () => {
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
+    setEditError('');
+
+    if (!editForm.name.trim() || /\d/.test(editForm.name)) {
+      setEditError('Please enter a valid Full Name (letters only).');
+      return;
+    }
+
+    const phoneDigits = (editForm.phone || '').replace(/\D/g, '');
+    if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+      setEditError('Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.');
+      return;
+    }
+
     const skillsArray = editForm.skills.split(',').map(s => s.trim()).filter(Boolean);
     const interestsArray = editForm.interests.split(',').map(i => i.trim()).filter(Boolean);
 
     updateProfile({
-      name: editForm.name,
-      phone: editForm.phone,
-      course: editForm.course,
+      name: editForm.name.trim(),
+      phone: phoneDigits,
+      course: editForm.course.trim(),
       year: editForm.year,
-      bio: editForm.bio,
-      availability: editForm.availability,
+      bio: editForm.bio.trim(),
+      availability: editForm.availability.trim(),
       skills: skillsArray,
       interests: interestsArray
     });
 
     setIsEditing(false);
+    setSaveSuccess(true);
+    setTimeout(() => setSaveSuccess(false), 3000);
   };
 
   return (
@@ -76,6 +110,7 @@ export const Profile = () => {
               src={targetUser.avatar || "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80"}
               alt={targetUser.name}
               className="profile-avatar"
+              referrerPolicy="no-referrer"
             />
           </div>
 
@@ -101,18 +136,47 @@ export const Profile = () => {
               <span className="badge badge-tech">
                 <Mail size={13} /> {targetUser.email}
               </span>
+              {targetUser.authProvider === 'google' && (
+                <span className="badge badge-tech">
+                  <GoogleLogo size={13} /> Google Connected
+                </span>
+              )}
+              {targetUser.authProvider === 'github' && (
+                <a
+                  href={targetUser.githubUrl || (targetUser.githubUsername ? `https://github.com/${targetUser.githubUsername}` : 'https://github.com')}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="badge badge-tech"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <Github size={13} /> @{targetUser.githubUsername || 'github'}
+                </a>
+              )}
             </div>
           </div>
         </div>
       </div>
+
+      {saveSuccess && <div className="alert alert-success">Profile updated successfully!</div>}
 
       {/* Editing Mode */}
       {isSelf && isEditing ? (
         <div className="card edit-profile-card">
           <div className="section-header-flex">
             <h2>Edit Profile Information</h2>
-            <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>Cancel</Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setIsEditing(false);
+                setEditError('');
+              }}
+            >
+              Cancel
+            </Button>
           </div>
+
+          {editError && <div className="alert alert-error">{editError}</div>}
 
           <form onSubmit={handleSaveProfile} className="edit-profile-form">
             <div className="grid-2">

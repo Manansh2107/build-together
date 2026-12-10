@@ -43,6 +43,8 @@ export const ExploreProjects = () => {
     setStatusFilter('All');
   };
 
+  const availableCategories = Array.from(new Set(projects.map(p => p.category).filter(Boolean)));
+
   return (
     <div className="container explore-page">
       <div className="page-header">
@@ -71,6 +73,7 @@ export const ExploreProjects = () => {
         status={statusFilter}
         onStatusChange={setStatusFilter}
         onReset={handleResetFilters}
+        availableCategories={availableCategories}
       />
 
       {/* Results Header */}

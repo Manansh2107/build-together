@@ -1,29 +1,24 @@
 import React, { useState, useContext } from 'react';
-import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { LogIn, Eye, EyeOff, Sparkles, Github, Globe, Key, X, CheckCircle2, Lock } from 'lucide-react';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
+import { LogIn, Eye, EyeOff, Sparkles, Key, X, Lock } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
 import { Input } from '../../components/Input/Input';
 import { Button } from '../../components/Button/Button';
+import { GoogleLogo } from '../../components/SocialAuthModal/SocialAuthModal';
+import { signInWithRealGoogle } from '../../utils/googleAuth';
 import './Auth.css';
 
 export const SignIn = () => {
   const { currentUser, loginUser, loginWithProvider, resetPassword } = useContext(AppContext);
-  const location = useLocation();
   const navigate = useNavigate();
 
-  // If already logged in, redirect to homepage
-  if (currentUser) {
-    return <Navigate to="/" replace />;
-  }
-
-  const from = location.state?.from?.pathname || '/';
-
-  const [email, setEmail] = useState('manansh.goyal@university.edu');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState(() => localStorage.getItem('bt_remember_email') || '');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(() => localStorage.getItem('bt_remember_me') !== 'false');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   // Forgot password modal state
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -32,6 +27,11 @@ export const SignIn = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [forgotError, setForgotError] = useState('');
   const [forgotSuccess, setForgotSuccess] = useState('');
+
+  // If already logged in, redirect to How It Works tab
+  if (currentUser) {
+    return <Navigate to="/how-it-works" replace />;
+  }
 
   const isValidEmail = (str) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(str.trim());
 
@@ -55,20 +55,36 @@ export const SignIn = () => {
       const res = loginUser(email, password);
       setIsLoading(false);
       if (res.success) {
-        navigate('/', { replace: true });
+        if (rememberMe) {
+          localStorage.setItem('bt_remember_email', email.trim());
+          localStorage.setItem('bt_remember_me', 'true');
+        } else {
+          localStorage.removeItem('bt_remember_email');
+          localStorage.setItem('bt_remember_me', 'false');
+        }
+        navigate('/how-it-works', { replace: true });
       } else {
         setError(res.message || 'Invalid email or password.');
       }
     }, 400);
   };
 
-  const handleProviderLogin = (provider) => {
-    setIsLoading(true);
-    setTimeout(() => {
-      loginWithProvider(provider);
-      setIsLoading(false);
-      navigate('/', { replace: true });
-    }, 300);
+  const handleGoogleLogin = async () => {
+    setError('');
+    setIsGoogleLoading(true);
+    try {
+      const profile = await signInWithRealGoogle();
+      const res = loginWithProvider('google', profile);
+      if (res?.success) {
+        navigate('/how-it-works', { replace: true });
+      } else {
+        setError(res?.message || 'Unable to sign in with Google.');
+      }
+    } catch (err) {
+      setError(err?.message || 'Google Sign-In failed.');
+    } finally {
+      setIsGoogleLoading(false);
+    }
   };
 
   const handleDemoLogin = (demoEmail) => {
@@ -77,7 +93,7 @@ export const SignIn = () => {
     setError('');
     const res = loginUser(demoEmail, 'password123');
     if (res.success) {
-      navigate('/', { replace: true });
+      navigate('/how-it-works', { replace: true });
     }
   };
 
@@ -189,16 +205,10 @@ export const SignIn = () => {
           <button
             type="button"
             className="social-btn google-btn"
-            onClick={() => handleProviderLogin('google')}
+            onClick={handleGoogleLogin}
+            disabled={isLoading || isGoogleLoading}
           >
-            <Globe size={18} /> Google
-          </button>
-          <button
-            type="button"
-            className="social-btn github-btn"
-            onClick={() => handleProviderLogin('github')}
-          >
-            <Github size={18} /> GitHub
+            <GoogleLogo size={18} /> {isGoogleLoading ? 'Connecting...' : 'Sign in with Google'}
           </button>
         </div>
 

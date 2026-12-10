@@ -1,6 +1,6 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, CheckSquare, Users, Activity, Plus, Trash2, CheckCircle2, User, ArrowLeft, Clock } from 'lucide-react';
+import { LayoutDashboard, CheckSquare, Users, Activity, Plus, CheckCircle2, ArrowUpRight } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
 import { Sidebar } from '../../components/Sidebar/Sidebar';
 import { Button } from '../../components/Button/Button';
@@ -12,15 +12,25 @@ import './Workspace.css';
 export const Workspace = () => {
   const { id } = useParams();
   const location = useLocation();
-  const { projects, tasks, addTask, toggleTaskStatus, deleteTask, currentUser } = useContext(AppContext);
+  const { projects, tasks, activities, addTask, toggleTaskStatus, deleteTask, updateProject, currentUser } = useContext(AppContext);
 
   const project = projects.find(p => p.id === id);
 
   // Form for adding task
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskPriority, setNewTaskPriority] = useState('Medium');
-  const [newTaskAssignee, setNewTaskAssignee] = useState(currentUser?.name || 'Manansh');
+  const [newTaskAssignee, setNewTaskAssignee] = useState(
+    () => project?.members?.[0]?.name || currentUser?.name || 'Unassigned'
+  );
   const [showAddTaskForm, setShowAddTaskForm] = useState(false);
+  const [taskFilter, setTaskFilter] = useState('all');
+
+  useEffect(() => {
+    if (project?.members?.length > 0) {
+      const preferred = project.members.find(m => m.id === currentUser?.id)?.name || project.members[0].name;
+      setNewTaskAssignee(preferred);
+    }
+  }, [project?.id, currentUser?.id]);
 
   if (!project) {
     return (
@@ -43,9 +53,16 @@ export const Workspace = () => {
 
   // Tasks for this specific project
   const projectTasks = tasks.filter(t => t.projectId === project.id);
+  const filteredTasks = projectTasks.filter(t => {
+    if (taskFilter === 'pending') return t.status !== 'completed';
+    if (taskFilter === 'completed') return t.status === 'completed';
+    return true;
+  });
   const completedCount = projectTasks.filter(t => t.status === 'completed').length;
   const totalCount = projectTasks.length;
   const calculatedProgress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const isOwner = currentUser && project.ownerId === currentUser.id;
+  const projectActivities = (activities || []).filter(a => a.projectId === project.id);
 
   const handleCreateTaskSubmit = (e) => {
     e.preventDefault();
@@ -65,7 +82,10 @@ export const Workspace = () => {
           <div className="workspace-header-card card">
             <div className="workspace-header-top">
               <span className="badge badge-evergreen">{project.category}</span>
-              <span className="badge badge-copper">{project.status}</span>
+              <span className={`badge ${project.status === 'Open' ? 'badge-open' : project.status === 'In Progress' ? 'badge-in-progress' : 'badge-completed'}`}>{project.status}</span>
+              <Link to={`/project/${project.id}`} className="workspace-details-link">
+                Public Overview <ArrowUpRight size={14} />
+              </Link>
             </div>
 
             <h1 className="workspace-title">{project.title}</h1>
@@ -132,6 +152,21 @@ export const Workspace = () => {
                     <span className="label">Goal:</span>
                     <span>{project.goal || 'Complete project evaluation.'}</span>
                   </div>
+                  {isOwner && (
+                    <div className="detail-row" style={{ alignItems: 'center', marginTop: '0.5rem' }}>
+                      <span className="label">Project Status:</span>
+                      <select
+                        value={project.status}
+                        onChange={(e) => updateProject(project.id, { status: e.target.value })}
+                        className="filter-select"
+                        aria-label="Update project status"
+                      >
+                        <option value="Open">Open</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div className="card overview-card">
@@ -163,6 +198,30 @@ export const Workspace = () => {
                 <Button variant="copper" icon={Plus} size="sm" onClick={() => setShowAddTaskForm(!showAddTaskForm)}>
                   {showAddTaskForm ? 'Close Form' : 'Add New Task'}
                 </Button>
+              </div>
+
+              <div className="workspace-task-filters">
+                <button
+                  type="button"
+                  className={`tab-btn ${taskFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setTaskFilter('all')}
+                >
+                  All ({totalCount})
+                </button>
+                <button
+                  type="button"
+                  className={`tab-btn ${taskFilter === 'pending' ? 'active' : ''}`}
+                  onClick={() => setTaskFilter('pending')}
+                >
+                  Pending ({totalCount - completedCount})
+                </button>
+                <button
+                  type="button"
+                  className={`tab-btn ${taskFilter === 'completed' ? 'active' : ''}`}
+                  onClick={() => setTaskFilter('completed')}
+                >
+                  Completed ({completedCount})
+                </button>
               </div>
 
               {/* Add Task Form */}
@@ -207,8 +266,8 @@ export const Workspace = () => {
 
               {/* Task List */}
               <div className="tasks-list-stack">
-                {projectTasks.length > 0 ? (
-                  projectTasks.map(task => (
+                {filteredTasks.length > 0 ? (
+                  filteredTasks.map(task => (
                     <TaskCard
                       key={task.id}
                       task={task}
@@ -219,7 +278,7 @@ export const Workspace = () => {
                 ) : (
                   <div className="empty-state card">
                     <CheckSquare size={36} className="empty-state-icon" />
-                    <p>No tasks added to this project workspace yet.</p>
+                    <p>{projectTasks.length === 0 ? 'No tasks added to this project workspace yet.' : 'No tasks match the selected filter.'}</p>
                   </div>
                 )}
               </div>
@@ -243,6 +302,7 @@ export const Workspace = () => {
                       src={member.avatar || "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80"}
                       alt={member.name}
                       className="team-avatar"
+                      referrerPolicy="no-referrer"
                     />
                     <div className="team-info">
                       <h4>{member.name}</h4>
@@ -262,11 +322,23 @@ export const Workspace = () => {
             <div className="workspace-activity-view">
               <h3>Project Activity History</h3>
               <div className="timeline card">
+                {projectActivities.map(act => (
+                  <div key={act.id} className="timeline-item">
+                    <div className={`timeline-icon ${act.type === 'team' ? 'icon-copper' : 'icon-evergreen'}`}>
+                      {act.type === 'team' ? <Users size={16} /> : <CheckCircle2 size={16} />}
+                    </div>
+                    <div className="timeline-content">
+                      <p>{act.message}</p>
+                      <span className="timeline-time">{act.timestamp}</span>
+                    </div>
+                  </div>
+                ))}
+
                 <div className="timeline-item">
                   <div className="timeline-icon icon-evergreen"><CheckCircle2 size={16} /></div>
                   <div className="timeline-content">
-                    <p>Project progress recalculated: <strong>{calculatedProgress}% completion</strong>.</p>
-                    <span className="timeline-time">Just now</span>
+                    <p>Current progress: <strong>{calculatedProgress}% completion</strong> ({completedCount}/{totalCount} tasks done).</p>
+                    <span className="timeline-time">Live calculation</span>
                   </div>
                 </div>
 

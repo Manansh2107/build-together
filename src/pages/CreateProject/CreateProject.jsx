@@ -13,7 +13,7 @@ export const CreateProject = () => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: 'Education',
+    category: 'AI & Education',
     technologies: 'React, JavaScript, CSS3',
     requiredSkills: 'UI Design, Frontend Dev',
     teamSize: 4,
@@ -89,7 +89,18 @@ export const CreateProject = () => {
               type="select"
               value={formData.category}
               onChange={(e) => handleChange('category', e.target.value)}
-              options={['Education', 'Campus Life', 'Health & Fitness', 'Productivity', 'General']}
+              options={[
+                'AI & Education',
+                'Campus Tech',
+                'Health & Fitness',
+                'Developer Tools',
+                'Sustainability',
+                'Academic Research',
+                'Education',
+                'Campus Life',
+                'Productivity',
+                'General'
+              ]}
             />
 
             <Input

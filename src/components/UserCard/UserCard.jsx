@@ -24,6 +24,7 @@ export const UserCard = ({ user, onInvite = null }) => {
           src={avatar || "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80"}
           alt={name}
           className="user-card-avatar"
+          referrerPolicy="no-referrer"
         />
         <div className="user-card-info">
           <h4 className="user-card-name">{name}</h4>

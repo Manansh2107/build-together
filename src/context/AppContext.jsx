@@ -74,18 +74,14 @@ const sanitizeProjects = (projList) => {
 };
 
 export const AppProvider = ({ children }) => {
-  // Initialize state from localStorage or mock datasets with animal cartoon avatar sanitization
+  // Always start locked on page load/reload so the user must sign in first
   const [currentUser, setCurrentUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('bt_user');
-      if (saved && saved !== 'null' && saved !== 'undefined') {
-        const u = JSON.parse(saved);
-        return u ? sanitizeUser(u) : null;
-      }
+      localStorage.removeItem('bt_user');
     } catch (err) {
-      console.error('Error loading stored user:', err);
+      console.error('Error clearing stored session on reload:', err);
     }
-    return null; // Guest / Unauthenticated by default for a realistic workflow
+    return null;
   });
 
   const [users, setUsers] = useState(() => {
@@ -110,6 +106,33 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : initialNotifications;
   });
 
+  const [activities, setActivities] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bt_activities');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [invitations, setInvitations] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bt_invitations');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [preferences, setPreferences] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bt_preferences');
+      return saved ? JSON.parse(saved) : { emailNotifs: true, taskReminders: true };
+    } catch {
+      return { emailNotifs: true, taskReminders: true };
+    }
+  });
+
   // Auto-upgrade legacy localStorage mock data if older cartoon or incomplete dataset is detected
   useEffect(() => {
     try {
@@ -129,11 +152,9 @@ export const AppProvider = ({ children }) => {
     }
   }, []);
 
-  // Save to localStorage when state updates
+  // Clear any legacy session key; session remains in memory so reloading locks the site again
   useEffect(() => {
-    if (currentUser) {
-      localStorage.setItem('bt_user', JSON.stringify(currentUser));
-    } else {
+    if (!currentUser) {
       localStorage.removeItem('bt_user');
     }
   }, [currentUser]);
@@ -154,6 +175,29 @@ export const AppProvider = ({ children }) => {
     localStorage.setItem('bt_notifications', JSON.stringify(notifications));
   }, [notifications]);
 
+  useEffect(() => {
+    localStorage.setItem('bt_activities', JSON.stringify(activities));
+  }, [activities]);
+
+  useEffect(() => {
+    localStorage.setItem('bt_invitations', JSON.stringify(invitations));
+  }, [invitations]);
+
+  useEffect(() => {
+    localStorage.setItem('bt_preferences', JSON.stringify(preferences));
+  }, [preferences]);
+
+  const logActivity = (projectId, message, type = 'project') => {
+    const entry = {
+      id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      projectId,
+      message,
+      type,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' • Today',
+    };
+    setActivities(prev => [entry, ...prev]);
+  };
+
   // Recalculate project progress whenever tasks change
   useEffect(() => {
     setProjects(prevProjects => {
@@ -162,8 +206,8 @@ export const AppProvider = ({ children }) => {
         const projTasks = tasks.filter(t => t.projectId === proj.id);
         const total = projTasks.length;
         const completed = projTasks.filter(t => t.status === 'completed').length;
-        const calcProgress = total > 0 ? Math.round((completed / total) * 100) : proj.progress;
-        
+        const calcProgress = total > 0 ? Math.round((completed / total) * 100) : 0;
+
         if (calcProgress !== proj.progress) {
           updated = true;
           return { ...proj, progress: calcProgress };
@@ -258,35 +302,80 @@ export const AppProvider = ({ children }) => {
     return { success: true, user: newUser };
   };
 
-  const loginWithProvider = (provider) => {
-    const providerName = provider === 'google' ? 'Google Student' : 'GitHub Student';
-    const providerEmail = `${provider.toLowerCase()}.user@university.edu`;
-    
-    let existing = users.find(u => u.email.toLowerCase() === providerEmail);
-    if (!existing) {
-      existing = {
-        id: `user-${provider}-${Date.now()}`,
-        name: providerName,
-        email: providerEmail,
-        phone: "9876543210",
-        password: "password123",
-        avatar: provider === 'google' 
-          ? 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=400&q=80'
-          : 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-        course: "Computer Science & Engineering",
-        year: "2nd Year",
-        bio: `Authenticated via ${provider.toUpperCase()}`,
-        skills: ["React", "JavaScript", "Node.js"],
-        interests: ["Open Source", "Web Apps"],
-        projectsCreated: [],
-        projectsJoined: [],
-        availability: "10 hrs/week",
-        experienceLevel: "Intermediate"
+  const loginWithProvider = (provider, profileData = {}) => {
+    const normalizedProvider = (provider || 'google').toLowerCase();
+    const defaultName = normalizedProvider === 'google' ? 'Google Student' : 'GitHub Student';
+    const cleanName = (profileData.name || defaultName).trim();
+    const cleanGithubUsername = (profileData.githubUsername || '').trim();
+    const fallbackEmail = cleanGithubUsername
+      ? `${cleanGithubUsername.toLowerCase()}@users.noreply.github.com`
+      : `${normalizedProvider}.user@university.edu`;
+    const cleanEmail = (profileData.email || fallbackEmail).trim().toLowerCase();
+
+    const defaultAvatar = normalizedProvider === 'google'
+      ? 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=400&q=80'
+      : 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80';
+
+    const existing = users.find((u) => {
+      if (u.email && u.email.toLowerCase() === cleanEmail) return true;
+      if (
+        normalizedProvider === 'github' &&
+        cleanGithubUsername &&
+        u.githubUsername &&
+        u.githubUsername.toLowerCase() === cleanGithubUsername.toLowerCase()
+      ) {
+        return true;
+      }
+      return false;
+    });
+
+    if (existing) {
+      const updatedUser = {
+        ...existing,
+        name: profileData.name ? cleanName : existing.name,
+        avatar: profileData.avatar || existing.avatar || defaultAvatar,
+        bio: profileData.bio || existing.bio,
+        authProvider: normalizedProvider,
+        ...(profileData.googleId ? { googleId: profileData.googleId } : {}),
+        ...(profileData.verifiedGoogle ? { verifiedGoogle: true } : {}),
+        ...(cleanGithubUsername ? { githubUsername: cleanGithubUsername } : {}),
+        ...(profileData.githubUrl ? { githubUrl: profileData.githubUrl } : {}),
       };
-      setUsers(prev => [...prev, existing]);
+      setUsers(prev => prev.map(u => (u.id === existing.id ? updatedUser : u)));
+      setCurrentUser(updatedUser);
+      return { success: true, user: updatedUser };
     }
-    setCurrentUser(existing);
-    return { success: true, user: existing };
+
+    const newUser = {
+      id: `user-${normalizedProvider}-${Date.now()}`,
+      name: cleanName,
+      email: cleanEmail,
+      phone: profileData.phone || '9876543210',
+      password: 'password123',
+      avatar: profileData.avatar || defaultAvatar,
+      course: profileData.course || 'Computer Science & Engineering',
+      year: profileData.year || '2nd Year',
+      bio:
+        profileData.bio ||
+        (normalizedProvider === 'github' && cleanGithubUsername
+          ? `Developer signed in via GitHub (@${cleanGithubUsername}).`
+          : `Student builder signed in via ${normalizedProvider === 'google' ? 'Google' : 'GitHub'}.`),
+      skills: profileData.skills || (normalizedProvider === 'github' ? ['Git', 'React', 'JavaScript', 'Open Source'] : ['React', 'JavaScript', 'Node.js']),
+      interests: profileData.interests || ['Open Source', 'Web Apps'],
+      projectsCreated: [],
+      projectsJoined: [],
+      availability: '10 hrs/week',
+      experienceLevel: 'Intermediate',
+      authProvider: normalizedProvider,
+      ...(profileData.googleId ? { googleId: profileData.googleId } : {}),
+      ...(profileData.verifiedGoogle ? { verifiedGoogle: true } : {}),
+      ...(cleanGithubUsername ? { githubUsername: cleanGithubUsername } : {}),
+      ...(profileData.githubUrl ? { githubUrl: profileData.githubUrl } : {}),
+    };
+
+    setUsers(prev => [...prev, newUser]);
+    setCurrentUser(newUser);
+    return { success: true, user: newUser };
   };
 
   const resetPassword = (email, newPassword) => {
@@ -354,6 +443,7 @@ export const AppProvider = ({ children }) => {
     };
 
     setProjects(prev => [newProj, ...prev]);
+    logActivity(newId, `${currentUser.name} created project "${newProj.title}".`, 'project');
 
     // Update current user created projects list
     if (currentUser) {
@@ -370,11 +460,105 @@ export const AppProvider = ({ children }) => {
 
   const updateProject = (projectId, updatedFields) => {
     setProjects(prev => prev.map(p => p.id === projectId ? { ...p, ...updatedFields } : p));
+    if (updatedFields.status) {
+      logActivity(
+        projectId,
+        `${currentUser?.name || 'Project lead'} updated project status to "${updatedFields.status}".`,
+        'project'
+      );
+    } else {
+      logActivity(projectId, `${currentUser?.name || 'Project lead'} updated project details.`, 'project');
+    }
   };
 
   const deleteProject = (projectId) => {
     setProjects(prev => prev.filter(p => p.id !== projectId));
     setTasks(prev => prev.filter(t => t.projectId !== projectId));
+    setActivities(prev => prev.filter(a => a.projectId !== projectId));
+    setInvitations(prev => prev.filter(inv => inv.projectId !== projectId));
+    setUsers(prev =>
+      prev.map(u => ({
+        ...u,
+        projectsCreated: (u.projectsCreated || []).filter(id => id !== projectId),
+        projectsJoined: (u.projectsJoined || []).filter(id => id !== projectId),
+      }))
+    );
+    if (currentUser) {
+      setCurrentUser(prev =>
+        prev
+          ? {
+              ...prev,
+              projectsCreated: (prev.projectsCreated || []).filter(id => id !== projectId),
+              projectsJoined: (prev.projectsJoined || []).filter(id => id !== projectId),
+            }
+          : prev
+      );
+    }
+  };
+
+  const leaveProject = (projectId) => {
+    if (!currentUser) return { success: false, message: 'Sign in required.' };
+    const proj = projects.find(p => p.id === projectId);
+    if (!proj) return { success: false, message: 'Project not found.' };
+    if (proj.ownerId === currentUser.id) {
+      return { success: false, message: 'Project owners cannot leave their own project.' };
+    }
+
+    setProjects(prev =>
+      prev.map(p =>
+        p.id === projectId
+          ? { ...p, members: (p.members || []).filter(m => m.id !== currentUser.id) }
+          : p
+      )
+    );
+    const updatedUser = {
+      ...currentUser,
+      projectsJoined: (currentUser.projectsJoined || []).filter(id => id !== projectId),
+    };
+    setCurrentUser(updatedUser);
+    setUsers(prev => prev.map(u => (u.id === currentUser.id ? updatedUser : u)));
+    logActivity(projectId, `${currentUser.name} left the project team.`, 'team');
+    return { success: true };
+  };
+
+  const inviteTeammate = (projectId, userId, role = 'Collaborator') => {
+    const proj = projects.find(p => p.id === projectId);
+    const target = users.find(u => u.id === userId);
+    if (!proj || !target) return { success: false, message: 'Project or student not found.' };
+
+    const alreadyMember = (proj.members || []).some(m => m.id === userId);
+    if (alreadyMember) {
+      return { success: false, message: `${target.name} is already a member of this project.` };
+    }
+
+    const alreadyInvited = invitations.some(
+      inv => inv.projectId === projectId && inv.userId === userId
+    );
+    if (alreadyInvited) {
+      return { success: false, message: `${target.name} has already been invited to ${proj.title}.` };
+    }
+
+    const newInvite = {
+      id: `inv-${Date.now()}`,
+      projectId,
+      userId,
+      role,
+      sentAt: new Date().toISOString(),
+    };
+    setInvitations(prev => [newInvite, ...prev]);
+
+    const newNotif = {
+      id: `notif-${Date.now()}`,
+      title: 'Team Invitation Sent',
+      message: `You invited ${target.name} to join '${proj.title}' as ${role}.`,
+      timestamp: 'Just now',
+      read: false,
+      type: 'invite',
+    };
+    setNotifications(prev => [newNotif, ...prev]);
+    logActivity(projectId, `${currentUser?.name || 'Owner'} invited ${target.name} as ${role}.`, 'team');
+
+    return { success: true };
   };
 
   const joinProjectRequest = (projectId) => {
@@ -389,6 +573,10 @@ export const AppProvider = ({ children }) => {
     // Check if already member
     const alreadyMember = proj.members && proj.members.some(m => m.id === userToJoin.id);
     if (alreadyMember) return { success: true, alreadyMember: true };
+
+    if (proj.members && proj.members.length >= Number(proj.teamSize || 4)) {
+      return { success: false, message: 'This project team is already at full capacity.' };
+    }
 
     const newMember = {
       id: userToJoin.id,
@@ -428,6 +616,7 @@ export const AppProvider = ({ children }) => {
       type: "project"
     };
     setNotifications(prev => [newNotif, ...prev]);
+    logActivity(projectId, `${userToJoin.name} joined the project team.`, 'team');
 
     return { success: true };
   };
@@ -443,9 +632,11 @@ export const AppProvider = ({ children }) => {
       assignee
     };
     setTasks(prev => [...prev, newTask]);
+    logActivity(projectId, `${currentUser?.name || 'Team'} added task "${title}" (${priority} priority).`, 'task');
   };
 
   const toggleTaskStatus = (taskId) => {
+    const targetTask = tasks.find(t => t.id === taskId);
     setTasks(prev => prev.map(t => {
       if (t.id === taskId) {
         const nextStatus = t.status === "completed" ? "pending" : "completed";
@@ -453,10 +644,30 @@ export const AppProvider = ({ children }) => {
       }
       return t;
     }));
+    if (targetTask) {
+      const nextStatus = targetTask.status === 'completed' ? 'pending' : 'completed';
+      logActivity(
+        targetTask.projectId,
+        `${currentUser?.name || 'Team'} marked "${targetTask.title}" as ${nextStatus}.`,
+        'task'
+      );
+    }
   };
 
   const deleteTask = (taskId) => {
+    const targetTask = tasks.find(t => t.id === taskId);
     setTasks(prev => prev.filter(t => t.id !== taskId));
+    if (targetTask) {
+      logActivity(
+        targetTask.projectId,
+        `${currentUser?.name || 'Team'} deleted task "${targetTask.title}".`,
+        'task'
+      );
+    }
+  };
+
+  const updatePreferences = (newPrefs) => {
+    setPreferences(prev => ({ ...prev, ...newPrefs }));
   };
 
   // Notification Actions
@@ -475,11 +686,17 @@ export const AppProvider = ({ children }) => {
     localStorage.removeItem('bt_projects');
     localStorage.removeItem('bt_tasks');
     localStorage.removeItem('bt_notifications');
+    localStorage.removeItem('bt_activities');
+    localStorage.removeItem('bt_invitations');
+    localStorage.removeItem('bt_preferences');
     setCurrentUser(initialUsers[0]);
     setUsers(initialUsers);
     setProjects(initialProjects);
     setTasks(initialTasks);
     setNotifications(initialNotifications);
+    setActivities([]);
+    setInvitations([]);
+    setPreferences({ emailNotifs: true, taskReminders: true });
   };
 
   return (
@@ -490,6 +707,9 @@ export const AppProvider = ({ children }) => {
         projects,
         tasks,
         notifications,
+        activities,
+        invitations,
+        preferences,
         loginUser,
         signupUser,
         loginWithProvider,
@@ -499,12 +719,15 @@ export const AppProvider = ({ children }) => {
         addProject,
         updateProject,
         deleteProject,
+        leaveProject,
+        inviteTeammate,
         joinProjectRequest,
         addTask,
         toggleTaskStatus,
         deleteTask,
         markNotificationRead,
         markAllNotificationsRead,
+        updatePreferences,
         resetDemoData
       }}
     >

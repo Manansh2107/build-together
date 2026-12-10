@@ -17,8 +17,16 @@
   background-color: var(--color-white);
 }
 
+.details-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  align-items: center;
+}
+
 .details-badges {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
   margin-bottom: var(--spacing-sm);
 }
@@ -113,6 +121,17 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
+}
+
+.member-row-link {
+  padding: 0.35rem 0.5rem;
+  margin: -0.35rem -0.5rem;
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast);
+}
+
+.member-row-link:hover {
+  background-color: var(--color-off-white);
 }
 
 .member-row-avatar {

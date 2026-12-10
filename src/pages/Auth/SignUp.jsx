@@ -1,26 +1,21 @@
 import React, { useState, useContext } from 'react';
-import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { UserPlus, ArrowRight, ArrowLeft, Check, Eye, EyeOff, Globe, Github } from 'lucide-react';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
+import { UserPlus, ArrowRight, ArrowLeft, Check, Eye, EyeOff } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
 import { Input } from '../../components/Input/Input';
 import { Button } from '../../components/Button/Button';
+import { GoogleLogo } from '../../components/SocialAuthModal/SocialAuthModal';
+import { signInWithRealGoogle } from '../../utils/googleAuth';
 import './Auth.css';
 
 export const SignUp = () => {
   const { currentUser, signupUser, loginWithProvider, users } = useContext(AppContext);
-  const location = useLocation();
   const navigate = useNavigate();
-
-  // If already logged in, redirect to homepage
-  if (currentUser) {
-    return <Navigate to="/" replace />;
-  }
-
-  const from = location.state?.from?.pathname || '/';
 
   const [step, setStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -34,6 +29,11 @@ export const SignUp = () => {
   });
 
   const [error, setError] = useState('');
+
+  // If already logged in, redirect to How It Works tab
+  if (currentUser) {
+    return <Navigate to="/how-it-works" replace />;
+  }
 
   const handleChange = (field, val) => {
     setFormData(prev => ({ ...prev, [field]: val }));
@@ -107,16 +107,29 @@ export const SignUp = () => {
 
     const res = signupUser(payload);
     if (res.success) {
-      navigate('/', { replace: true });
+      navigate('/how-it-works', { replace: true });
     } else {
       setError(res.message || 'Error creating account.');
       setStep(1);
     }
   };
 
-  const handleProviderSignUp = (provider) => {
-    loginWithProvider(provider);
-    navigate('/', { replace: true });
+  const handleGoogleSignUp = async () => {
+    setError('');
+    setIsGoogleLoading(true);
+    try {
+      const profile = await signInWithRealGoogle();
+      const res = loginWithProvider('google', profile);
+      if (res?.success) {
+        navigate('/how-it-works', { replace: true });
+      } else {
+        setError(res?.message || 'Unable to continue with Google.');
+      }
+    } catch (err) {
+      setError(err?.message || 'Google Sign-In failed.');
+    } finally {
+      setIsGoogleLoading(false);
+    }
   };
 
   return (
@@ -210,16 +223,10 @@ export const SignUp = () => {
                 <button
                   type="button"
                   className="social-btn google-btn"
-                  onClick={() => handleProviderSignUp('google')}
+                  onClick={handleGoogleSignUp}
+                  disabled={isGoogleLoading}
                 >
-                  <Globe size={18} /> Google
-                </button>
-                <button
-                  type="button"
-                  className="social-btn github-btn"
-                  onClick={() => handleProviderSignUp('github')}
-                >
-                  <Github size={18} /> GitHub
+                  <GoogleLogo size={18} /> {isGoogleLoading ? 'Connecting...' : 'Continue with Google'}
                 </button>
               </div>
             </>

@@ -9,9 +9,22 @@ export const FilterBar = ({
   onDifficultyChange,
   status = 'All',
   onStatusChange,
-  onReset
+  onReset,
+  availableCategories = []
 }) => {
-  const categories = ['All', 'Education', 'Campus Life', 'Health & Fitness', 'Productivity', 'General'];
+  const defaultCategories = [
+    'AI & Education',
+    'Campus Tech',
+    'Health & Fitness',
+    'Developer Tools',
+    'Sustainability',
+    'Academic Research',
+    'Education',
+    'Campus Life',
+    'Productivity',
+    'General'
+  ];
+  const categories = ['All', ...Array.from(new Set([...availableCategories, ...defaultCategories]))];
   const difficulties = ['All', 'Beginner', 'Intermediate', 'Advanced'];
   const statuses = ['All', 'Open', 'In Progress', 'Completed'];
 

@@ -69,13 +69,37 @@
 }
 
 .nav-link-locked {
-  opacity: 0.82;
+  opacity: 0.78;
   display: inline-flex;
   align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
 }
 
 .nav-link-locked:hover {
   opacity: 1;
+  color: #f6ad55;
+}
+
+.mobile-locked-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: none;
+  border: none;
+  color: #c4d1c2;
+  opacity: 0.85;
+  font-size: 0.96rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+
+.mobile-locked-btn:hover {
   color: #f6ad55;
 }
 

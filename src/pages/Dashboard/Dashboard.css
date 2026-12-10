@@ -115,6 +115,23 @@
   gap: var(--spacing-sm);
 }
 
+.dashboard-task-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.dashboard-task-proj-link {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--color-copper);
+  padding-left: 0.25rem;
+}
+
+.dashboard-task-proj-link:hover {
+  text-decoration: underline;
+}
+
 .rec-project-item {
   display: flex;
   align-items: center;

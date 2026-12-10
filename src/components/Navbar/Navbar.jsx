@@ -1,6 +1,6 @@
 import React, { useContext, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Layers, Bell, User, LogOut, Menu, X, PlusCircle, Bookmark, Lock } from 'lucide-react';
+import { Bell, LogOut, Menu, X, PlusCircle, Bookmark, Lock, Settings } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { selectSavedBookmarksCount } from '../../store/slices/bookmarksSlice';
 import { AppContext } from '../../context/AppContext';
@@ -17,25 +17,34 @@ export const Navbar = () => {
 
   const handleLogout = () => {
     logoutUser();
-    navigate('/how-it-works');
+    navigate('/sign-in');
     setMobileMenuOpen(false);
+  };
+
+  const handleLockedTabClick = (tabName) => {
+    setMobileMenuOpen(false);
+    navigate('/sign-in', {
+      state: {
+        message: `Please sign in or create an account first to open "${tabName}".`,
+      },
+    });
   };
 
   return (
     <header className="navbar">
       <div className="container navbar-container">
         {/* Brand Logo */}
-        <Link to={currentUser ? "/" : "/how-it-works"} className="navbar-brand" onClick={() => setMobileMenuOpen(false)}>
+        <Link to={currentUser ? "/" : "/sign-in"} className="navbar-brand" onClick={() => setMobileMenuOpen(false)}>
           <span className="brand-text">BUILD <strong>TOGETHER</strong></span>
         </Link>
 
         {/* Desktop Navigation Links */}
         <nav className="navbar-links desktop-only">
-          <NavLink to="/how-it-works" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
-            How It Works
-          </NavLink>
           {currentUser ? (
             <>
+              <NavLink to="/how-it-works" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
+                How It Works
+              </NavLink>
               <NavLink to="/explore" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
                 Explore Projects
               </NavLink>
@@ -51,14 +60,42 @@ export const Navbar = () => {
             </>
           ) : (
             <>
-              <NavLink to="/explore" className="nav-link nav-link-locked" title="Sign In Required to Explore Projects">
+              <button
+                type="button"
+                className="nav-link nav-link-locked"
+                title="Sign In Required to open How It Works"
+                onClick={() => handleLockedTabClick('How It Works')}
+              >
+                <Lock size={13} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
+                How It Works
+              </button>
+              <button
+                type="button"
+                className="nav-link nav-link-locked"
+                title="Sign In Required to Explore Projects"
+                onClick={() => handleLockedTabClick('Explore Projects')}
+              >
                 <Lock size={13} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
                 Explore Projects
-              </NavLink>
-              <NavLink to="/find-teammates" className="nav-link nav-link-locked" title="Sign In Required to Find Teammates">
+              </button>
+              <button
+                type="button"
+                className="nav-link nav-link-locked"
+                title="Sign In Required to Find Teammates"
+                onClick={() => handleLockedTabClick('Find Teammates')}
+              >
                 <Lock size={13} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
                 Find Teammates
-              </NavLink>
+              </button>
+              <button
+                type="button"
+                className="nav-link nav-link-locked"
+                title="Sign In Required to open Dashboard"
+                onClick={() => handleLockedTabClick('Dashboard')}
+              >
+                <Lock size={13} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
+                Dashboard
+              </button>
             </>
           )}
         </nav>
@@ -83,12 +120,17 @@ export const Navbar = () => {
                 {unreadCount > 0 && <span className="notif-badge">{unreadCount}</span>}
               </Link>
 
+              <Link to="/settings" className="notif-btn" title="Settings">
+                <Settings size={19} />
+              </Link>
+
               <div className="user-profile-menu">
                 <Link to="/profile">
                   <img
                     src={currentUser.avatar || "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80"}
                     alt={currentUser.name}
                     className="nav-avatar"
+                    referrerPolicy="no-referrer"
                   />
                 </Link>
                 <button type="button" onClick={handleLogout} className="logout-icon-btn" title="Sign Out">
@@ -127,9 +169,9 @@ export const Navbar = () => {
       {mobileMenuOpen && (
         <div className="mobile-drawer mobile-only">
           <nav className="mobile-nav">
-            <NavLink to="/how-it-works" onClick={() => setMobileMenuOpen(false)}>How It Works</NavLink>
             {currentUser ? (
               <>
+                <NavLink to="/how-it-works" onClick={() => setMobileMenuOpen(false)}>How It Works</NavLink>
                 <NavLink to="/explore" onClick={() => setMobileMenuOpen(false)}>Explore Projects</NavLink>
                 <NavLink to="/find-teammates" onClick={() => setMobileMenuOpen(false)}>Find Teammates</NavLink>
                 <NavLink to="/my-projects" onClick={() => setMobileMenuOpen(false)}>My Projects</NavLink>
@@ -145,12 +187,34 @@ export const Navbar = () => {
               </>
             ) : (
               <>
-                <NavLink to="/explore" onClick={() => setMobileMenuOpen(false)}>
-                  🔒 Explore Projects (Sign In Required)
-                </NavLink>
-                <NavLink to="/find-teammates" onClick={() => setMobileMenuOpen(false)}>
-                  🔒 Find Teammates (Sign In Required)
-                </NavLink>
+                <button
+                  type="button"
+                  className="mobile-locked-btn"
+                  onClick={() => handleLockedTabClick('How It Works')}
+                >
+                  <Lock size={14} /> How It Works (Sign In Required)
+                </button>
+                <button
+                  type="button"
+                  className="mobile-locked-btn"
+                  onClick={() => handleLockedTabClick('Explore Projects')}
+                >
+                  <Lock size={14} /> Explore Projects (Sign In Required)
+                </button>
+                <button
+                  type="button"
+                  className="mobile-locked-btn"
+                  onClick={() => handleLockedTabClick('Find Teammates')}
+                >
+                  <Lock size={14} /> Find Teammates (Sign In Required)
+                </button>
+                <button
+                  type="button"
+                  className="mobile-locked-btn"
+                  onClick={() => handleLockedTabClick('Dashboard')}
+                >
+                  <Lock size={14} /> Dashboard (Sign In Required)
+                </button>
                 <div className="mobile-auth-btns">
                   <Link to="/sign-in" onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="outline" fullWidth>Sign In</Button>

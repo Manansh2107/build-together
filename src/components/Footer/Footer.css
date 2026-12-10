@@ -56,6 +56,27 @@
   color: var(--color-copper);
 }
 
+.footer-locked-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: none;
+  padding: 0;
+  color: #a3b2a0;
+  opacity: 0.78;
+  font-size: 0.88rem;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.footer-locked-link:hover {
+  color: #f6ad55;
+  opacity: 1;
+}
+
 .footer-info {
   color: #a3b2a0;
   font-size: 0.85rem;

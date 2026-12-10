@@ -92,6 +92,7 @@ export const ProjectCard = ({ project }) => {
               alt={m.name}
               title={`${m.name} (${m.role})`}
               className="member-avatar"
+              referrerPolicy="no-referrer"
             />
           ))}
           {members.length > 3 && (

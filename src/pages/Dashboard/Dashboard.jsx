@@ -17,9 +17,11 @@ export const Dashboard = () => {
     p.ownerId === currentUser?.id || p.members.some(m => m.id === currentUser?.id)
   );
 
-  // Tasks belonging to my projects
+  // Tasks belonging to my projects (pending tasks prioritized first)
   const myProjectIds = myProjects.map(p => p.id);
-  const myTasks = tasks.filter(t => myProjectIds.includes(t.projectId));
+  const myTasks = tasks
+    .filter(t => myProjectIds.includes(t.projectId))
+    .sort((a, b) => (a.status === b.status ? 0 : a.status === 'pending' ? -1 : 1));
 
   const activeTasksCount = myTasks.filter(t => t.status === 'pending').length;
   const completedTasksCount = myTasks.filter(t => t.status === 'completed').length;
@@ -137,14 +139,23 @@ export const Dashboard = () => {
 
               <div className="tasks-stack">
                 {myTasks.length > 0 ? (
-                  myTasks.slice(0, 4).map(task => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      onToggleStatus={toggleTaskStatus}
-                      onDelete={deleteTask}
-                    />
-                  ))
+                  myTasks.slice(0, 4).map(task => {
+                    const taskProject = projects.find(p => p.id === task.projectId);
+                    return (
+                      <div key={task.id} className="dashboard-task-wrap">
+                        {taskProject && (
+                          <Link to={`/projects/${taskProject.id}/tasks`} className="dashboard-task-proj-link">
+                            {taskProject.title}
+                          </Link>
+                        )}
+                        <TaskCard
+                          task={task}
+                          onToggleStatus={toggleTaskStatus}
+                          onDelete={deleteTask}
+                        />
+                      </div>
+                    );
+                  })
                 ) : (
                   <div className="empty-state card">
                     <CheckSquare size={32} className="empty-state-icon" />

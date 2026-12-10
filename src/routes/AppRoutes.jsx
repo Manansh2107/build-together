@@ -23,18 +23,27 @@ export const AppRoutes = () => {
 
   return (
     <Routes>
-      {/* Root Route: If logged in, shows Landing; if guest, redirects to open /how-it-works page */}
+      {/* Root Route: If logged in, shows Landing; if guest, locks to /sign-in */}
       <Route
         path="/"
         element={
-          currentUser ? <Landing /> : <Navigate to="/how-it-works" replace />
+          currentUser ? <Landing /> : <Navigate to="/sign-in" replace />
         }
       />
 
-      {/* Public Pages: Open to everyone without signing in */}
-      <Route path="/how-it-works" element={<HowItWorks />} />
+      {/* Auth Pages: Only pages open before signing in */}
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/sign-up" element={<SignUp />} />
+
+      {/* Protected Pages: All application tabs remain locked until signed in */}
+      <Route
+        path="/how-it-works"
+        element={
+          <ProtectedRoute>
+            <HowItWorks />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Protected Pages: Locked until user signs in or creates an account */}
       <Route
@@ -134,8 +143,15 @@ export const AppRoutes = () => {
         }
       />
 
-      {/* 404 Route */}
-      <Route path="*" element={<NotFound />} />
+      {/* 404 Route: Redirects guests to Sign In, shows 404 only when signed in */}
+      <Route
+        path="*"
+        element={
+          <ProtectedRoute>
+            <NotFound />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 };

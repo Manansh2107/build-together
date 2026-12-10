@@ -7,8 +7,9 @@ import { ProjectCard } from '../../components/ProjectCard/ProjectCard';
 import './Landing.css';
 
 export const Landing = () => {
-  const { projects, currentUser } = useContext(AppContext);
+  const { projects, users, tasks, currentUser } = useContext(AppContext);
   const featuredProjects = projects.slice(0, 3);
+  const completedTasksCount = tasks.filter(t => t.status === 'completed').length;
 
   const journeySteps = [
     { number: '01', title: 'DISCOVER', desc: 'Browse student project ideas across education, health, and campus tech.', icon: Search },
@@ -56,18 +57,18 @@ export const Landing = () => {
 
           <div className="hero-stats">
             <div className="stat-item">
-              <span className="stat-num">{projects.length}+</span>
+              <span className="stat-num">{projects.length}</span>
               <span className="stat-label">Active Student Projects</span>
             </div>
             <div className="stat-divider" />
             <div className="stat-item">
-              <span className="stat-num">50+</span>
+              <span className="stat-num">{users.length}</span>
               <span className="stat-label">Registered Classmates</span>
             </div>
             <div className="stat-divider" />
             <div className="stat-item">
-              <span className="stat-num">100%</span>
-              <span className="stat-label">Student Project Ready</span>
+              <span className="stat-num">{completedTasksCount}</span>
+              <span className="stat-label">Completed Milestones</span>
             </div>
           </div>
         </div>
