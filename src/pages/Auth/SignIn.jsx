@@ -1,6 +1,6 @@
 import React, { useState, useContext } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
-import { LogIn, Eye, EyeOff, Sparkles, Key, X, Lock } from 'lucide-react';
+import { LogIn, Eye, EyeOff, Key, X, Lock } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
 import { Input } from '../../components/Input/Input';
 import { Button } from '../../components/Button/Button';
@@ -84,16 +84,6 @@ export const SignIn = () => {
       setError(err?.message || 'Google Sign-In failed.');
     } finally {
       setIsGoogleLoading(false);
-    }
-  };
-
-  const handleDemoLogin = (demoEmail) => {
-    setEmail(demoEmail);
-    setPassword('password123');
-    setError('');
-    const res = loginUser(demoEmail, 'password123');
-    if (res.success) {
-      navigate('/how-it-works', { replace: true });
     }
   };
 
@@ -210,23 +200,6 @@ export const SignIn = () => {
           >
             <GoogleLogo size={18} /> {isGoogleLoading ? 'Connecting...' : 'Sign in with Google'}
           </button>
-        </div>
-
-        <div className="demo-accounts-box">
-          <span className="demo-title">
-            <Sparkles size={14} /> Quick Demo Accounts (Pass: <code>password123</code>):
-          </span>
-          <div className="demo-btns">
-            <button type="button" onClick={() => handleDemoLogin('manansh.goyal@university.edu')} className="demo-chip">
-              Manansh Goyal (Lead Dev)
-            </button>
-            <button type="button" onClick={() => handleDemoLogin('himanshu.sharma@university.edu')} className="demo-chip">
-              Himanshu Sharma (Backend)
-            </button>
-            <button type="button" onClick={() => handleDemoLogin('shreyansh.verma@university.edu')} className="demo-chip">
-              Shreyansh Verma (UI/UX)
-            </button>
-          </div>
         </div>
 
         <div className="auth-footer">
