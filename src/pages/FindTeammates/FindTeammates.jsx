@@ -12,7 +12,7 @@ import './FindTeammates.css';
 const PAGE_SIZE = 6;
 
 export const FindTeammates = () => {
-  const { users, projects, inviteTeammate, currentUser } = useContext(AppContext);
+  const { users, projects, invitations, inviteTeammate, currentUser } = useContext(AppContext);
 
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 300);
