@@ -1,5 +1,5 @@
 import React, { useState, useContext } from 'react';
-import { Link, useNavigate, Navigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { LogIn, Eye, EyeOff, Key, X, Lock } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
 import { Input } from '../../components/Input/Input';
@@ -11,6 +11,10 @@ import './Auth.css';
 export const SignIn = () => {
   const { currentUser, loginUser, loginWithProvider, resetPassword } = useContext(AppContext);
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTarget = location.state?.from?.pathname
+    ? `${location.state.from.pathname}${location.state.from.search || ''}`
+    : '/how-it-works';
 
   const [email, setEmail] = useState(() => localStorage.getItem('bt_remember_email') || '');
   const [password, setPassword] = useState('');
@@ -62,7 +66,7 @@ export const SignIn = () => {
           localStorage.removeItem('bt_remember_email');
           localStorage.setItem('bt_remember_me', 'false');
         }
-        navigate('/how-it-works', { replace: true });
+        navigate(redirectTarget, { replace: true });
       } else {
         setError(res.message || 'Invalid email or password.');
       }
@@ -76,7 +80,7 @@ export const SignIn = () => {
       const profile = await signInWithRealGoogle();
       const res = loginWithProvider('google', profile);
       if (res?.success) {
-        navigate('/how-it-works', { replace: true });
+        navigate(redirectTarget, { replace: true });
       } else {
         setError(res?.message || 'Unable to sign in with Google.');
       }

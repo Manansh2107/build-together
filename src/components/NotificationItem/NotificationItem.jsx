@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Bell, Check, Users, FileCheck, Info } from 'lucide-react';
 import './NotificationItem.css';
 
-export const NotificationItem = ({ notification, onMarkRead }) => {
+export const NotificationItem = memo(({ notification, onMarkRead }) => {
   const { id, title, message, timestamp, read, type } = notification;
 
   const getIcon = () => {
@@ -40,4 +40,4 @@ export const NotificationItem = ({ notification, onMarkRead }) => {
       )}
     </div>
   );
-};
+});

@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { PlusCircle, Search, Users, FolderKanban, CheckSquare, Clock, TrendingUp, Sparkles } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
@@ -10,28 +10,38 @@ import { ProgressBar } from '../../components/ProgressBar/ProgressBar';
 import './Dashboard.css';
 
 export const Dashboard = () => {
-  const { currentUser, projects, tasks, toggleTaskStatus, deleteTask } = useContext(AppContext);
+  const { currentUser, projects, tasks, toggleTaskStatus, updateTask, deleteTask } = useContext(AppContext);
 
   // Filter user's active projects (owner or member)
-  const myProjects = projects.filter(p =>
-    p.ownerId === currentUser?.id || p.members.some(m => m.id === currentUser?.id)
+  const myProjects = useMemo(
+    () =>
+      projects.filter(
+        (p) => p.ownerId === currentUser?.id || p.members.some((m) => m.id === currentUser?.id)
+      ),
+    [projects, currentUser?.id]
   );
 
   // Tasks belonging to my projects (pending tasks prioritized first)
-  const myProjectIds = myProjects.map(p => p.id);
-  const myTasks = tasks
-    .filter(t => myProjectIds.includes(t.projectId))
-    .sort((a, b) => (a.status === b.status ? 0 : a.status === 'pending' ? -1 : 1));
+  const myTasks = useMemo(() => {
+    const myProjectIds = myProjects.map((p) => p.id);
+    return tasks
+      .filter((t) => myProjectIds.includes(t.projectId))
+      .sort((a, b) => (a.status === b.status ? 0 : a.status === 'pending' ? -1 : 1));
+  }, [myProjects, tasks]);
 
-  const activeTasksCount = myTasks.filter(t => t.status === 'pending').length;
-  const completedTasksCount = myTasks.filter(t => t.status === 'completed').length;
+  const activeTasksCount = useMemo(() => myTasks.filter((t) => t.status === 'pending').length, [myTasks]);
+  const completedTasksCount = useMemo(() => myTasks.filter((t) => t.status === 'completed').length, [myTasks]);
   const totalTasksCount = myTasks.length;
   const overallProgress = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
 
   // Recommended projects (projects user hasn't joined)
-  const recommendedProjects = projects.filter(p =>
-    p.ownerId !== currentUser?.id && !p.members.some(m => m.id === currentUser?.id)
-  ).slice(0, 2);
+  const recommendedProjects = useMemo(
+    () =>
+      projects
+        .filter((p) => p.ownerId !== currentUser?.id && !p.members.some((m) => m.id === currentUser?.id))
+        .slice(0, 2),
+    [projects, currentUser?.id]
+  );
 
   return (
     <div className="container dashboard-page">
@@ -151,6 +161,7 @@ export const Dashboard = () => {
                         <TaskCard
                           task={task}
                           onToggleStatus={toggleTaskStatus}
+                          onEdit={updateTask}
                           onDelete={deleteTask}
                         />
                       </div>

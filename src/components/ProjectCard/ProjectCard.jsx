@@ -1,14 +1,16 @@
-import React from 'react';
+import React, { memo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Users, Code, ArrowRight, Bookmark } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toggleBookmark, selectSavedProjectIds } from '../../store/slices/bookmarksSlice';
+import { useToast } from '../../context/ToastContext';
 import { ProgressBar } from '../ProgressBar/ProgressBar';
 import { Button } from '../Button/Button';
 import './ProjectCard.css';
 
-export const ProjectCard = ({ project }) => {
+export const ProjectCard = memo(({ project }) => {
   const dispatch = useDispatch();
+  const { addToast } = useToast();
   const savedProjectIds = useSelector(selectSavedProjectIds);
   const isBookmarked = savedProjectIds.includes(project.id);
 
@@ -27,11 +29,15 @@ export const ProjectCard = ({ project }) => {
 
   const statusClass = status === 'Open' ? 'badge-open' : status === 'In Progress' ? 'badge-in-progress' : 'badge-completed';
 
-  const handleBookmarkClick = (e) => {
+  const handleBookmarkClick = useCallback((e) => {
     e.preventDefault();
     e.stopPropagation();
     dispatch(toggleBookmark(id));
-  };
+    addToast(
+      isBookmarked ? `Removed "${title}" from saved.` : `Saved "${title}" to bookmarks.`,
+      'info'
+    );
+  }, [dispatch, id, isBookmarked, title, addToast]);
 
   return (
     <div className="card project-card">
@@ -108,4 +114,4 @@ export const ProjectCard = ({ project }) => {
       </div>
     </div>
   );
-};
+});

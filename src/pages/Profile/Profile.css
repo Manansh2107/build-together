@@ -164,6 +164,129 @@
   margin-bottom: var(--spacing-lg);
 }
 
+.github-lookup-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.github-lookup-sub {
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.github-lookup-form {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.github-lookup-input {
+  padding: 0.45rem 0.75rem;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  color: var(--color-text-primary);
+  background-color: var(--color-off-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.github-lookup-input:focus {
+  border-color: var(--color-evergreen);
+}
+
+.github-api-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-2xl);
+  color: var(--color-text-secondary);
+}
+
+.github-api-spinner {
+  color: var(--color-evergreen);
+  animation: profileSpin 0.8s linear infinite;
+}
+
+@keyframes profileSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.github-api-error-icon {
+  color: var(--color-error);
+  margin-bottom: var(--spacing-sm);
+}
+
+.github-user-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  background-color: var(--color-off-white);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.github-user-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--color-soft-sage);
+}
+
+.github-user-handle {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.github-mini-repo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.github-mini-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.github-mini-name {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--color-evergreen);
+}
+
+.github-mini-desc {
+  font-size: 0.86rem;
+  color: var(--color-text-secondary);
+  flex: 1;
+}
+
+.github-mini-stats {
+  display: flex;
+  gap: var(--spacing-md);
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  margin-top: var(--spacing-xs);
+}
+
+.github-mini-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 @media (max-width: 768px) {
   .profile-header-content {
     flex-direction: column;

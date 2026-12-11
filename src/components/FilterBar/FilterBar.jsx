@@ -9,6 +9,8 @@ export const FilterBar = ({
   onDifficultyChange,
   status = 'All',
   onStatusChange,
+  sortBy = 'newest',
+  onSortChange,
   onReset,
   availableCategories = []
 }) => {
@@ -27,6 +29,15 @@ export const FilterBar = ({
   const categories = ['All', ...Array.from(new Set([...availableCategories, ...defaultCategories]))];
   const difficulties = ['All', 'Beginner', 'Intermediate', 'Advanced'];
   const statuses = ['All', 'Open', 'In Progress', 'Completed'];
+  const sortOptions = [
+    { value: 'newest', label: 'Newest First' },
+    { value: 'progress-desc', label: 'Highest Progress' },
+    { value: 'slots-desc', label: 'Most Open Slots' },
+    { value: 'title-asc', label: 'Title (A–Z)' },
+  ];
+
+  const hasActiveFilters =
+    category !== 'All' || difficulty !== 'All' || status !== 'All' || (onSortChange && sortBy !== 'newest');
 
   return (
     <div className="filter-bar">
@@ -37,8 +48,9 @@ export const FilterBar = ({
 
       <div className="filter-controls">
         <div className="filter-item">
-          <label className="filter-label">Category</label>
+          <label htmlFor="filter-category" className="filter-label">Category</label>
           <select
+            id="filter-category"
             value={category}
             onChange={(e) => onCategoryChange(e.target.value)}
             className="filter-select"
@@ -50,8 +62,9 @@ export const FilterBar = ({
         </div>
 
         <div className="filter-item">
-          <label className="filter-label">Difficulty</label>
+          <label htmlFor="filter-difficulty" className="filter-label">Difficulty</label>
           <select
+            id="filter-difficulty"
             value={difficulty}
             onChange={(e) => onDifficultyChange(e.target.value)}
             className="filter-select"
@@ -63,8 +76,9 @@ export const FilterBar = ({
         </div>
 
         <div className="filter-item">
-          <label className="filter-label">Status</label>
+          <label htmlFor="filter-status" className="filter-label">Status</label>
           <select
+            id="filter-status"
             value={status}
             onChange={(e) => onStatusChange(e.target.value)}
             className="filter-select"
@@ -75,7 +89,23 @@ export const FilterBar = ({
           </select>
         </div>
 
-        {(category !== 'All' || difficulty !== 'All' || status !== 'All') && (
+        {onSortChange && (
+          <div className="filter-item">
+            <label htmlFor="filter-sort" className="filter-label">Sort By</label>
+            <select
+              id="filter-sort"
+              value={sortBy}
+              onChange={(e) => onSortChange(e.target.value)}
+              className="filter-select"
+            >
+              {sortOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {hasActiveFilters && (
           <button
             type="button"
             className="filter-reset-btn"

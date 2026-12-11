@@ -93,6 +93,13 @@
   color: var(--color-text-muted);
 }
 
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.task-action-btn,
 .task-delete-btn {
   background: none;
   border: none;
@@ -100,9 +107,57 @@
   cursor: pointer;
   padding: 0.25rem;
   border-radius: var(--radius-sm);
-  transition: color var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.task-action-btn:hover {
+  color: var(--color-evergreen);
+  background-color: var(--color-soft-sage-light);
+}
+
+.task-save-btn {
+  color: var(--color-evergreen);
 }
 
 .task-delete-btn:hover {
   color: var(--color-error);
+  background-color: #fdf2f1;
+}
+
+.task-edit-form {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.task-edit-input {
+  flex: 1;
+  min-width: 140px;
+  padding: 0.35rem 0.6rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--color-text-primary);
+  background-color: var(--color-off-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.task-edit-input:focus {
+  border-color: var(--color-evergreen);
+}
+
+.task-edit-select {
+  padding: 0.35rem 0.5rem;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: var(--color-text-primary);
+  background-color: var(--color-off-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
 }

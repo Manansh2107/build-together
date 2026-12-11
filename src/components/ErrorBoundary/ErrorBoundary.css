@@ -1,0 +1,30 @@
+.error-boundary-wrap {
+  padding: var(--spacing-3xl) var(--spacing-lg);
+  display: flex;
+  justify-content: center;
+}
+
+.error-boundary-card {
+  max-width: 480px;
+  width: 100%;
+  text-align: center;
+  padding: var(--spacing-2xl);
+}
+
+.error-boundary-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto var(--spacing-md);
+  border-radius: 50%;
+  background-color: #fdf2f1;
+  color: var(--color-error);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.error-boundary-msg {
+  margin: var(--spacing-sm) 0 var(--spacing-lg);
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+}

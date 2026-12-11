@@ -1,6 +1,6 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Bell, LogOut, Menu, X, PlusCircle, Bookmark, Lock, Settings } from 'lucide-react';
+import { Bell, LogOut, Menu, X, PlusCircle, Bookmark, Lock, Settings, User, FolderKanban, ChevronDown } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { selectSavedBookmarksCount } from '../../store/slices/bookmarksSlice';
 import { AppContext } from '../../context/AppContext';
@@ -10,7 +10,28 @@ import './Navbar.css';
 export const Navbar = () => {
   const { currentUser, notifications, logoutUser } = useContext(AppContext);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
 
   const savedBookmarksCount = useSelector(selectSavedBookmarksCount);
   const unreadCount = notifications ? notifications.filter(n => !n.read).length : 0;
@@ -19,6 +40,7 @@ export const Navbar = () => {
     logoutUser();
     navigate('/sign-in');
     setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
   };
 
   const handleLockedTabClick = (tabName) => {
@@ -124,18 +146,65 @@ export const Navbar = () => {
                 <Settings size={19} />
               </Link>
 
-              <div className="user-profile-menu">
-                <Link to="/profile">
+              <div className="user-profile-menu" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  className="user-dropdown-trigger"
+                  onClick={() => setProfileMenuOpen(prev => !prev)}
+                  aria-expanded={profileMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label="Account menu"
+                >
                   <img
                     src={currentUser.avatar || "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&q=80"}
                     alt={currentUser.name}
                     className="nav-avatar"
                     referrerPolicy="no-referrer"
                   />
-                </Link>
-                <button type="button" onClick={handleLogout} className="logout-icon-btn" title="Sign Out">
-                  <LogOut size={18} />
+                  <ChevronDown size={15} className={`dropdown-chevron ${profileMenuOpen ? 'open' : ''}`} />
                 </button>
+
+                {profileMenuOpen && (
+                  <div className="user-dropdown-panel" role="menu">
+                    <div className="user-dropdown-header">
+                      <span className="user-dropdown-name">{currentUser.name}</span>
+                      <span className="user-dropdown-email">{currentUser.email}</span>
+                    </div>
+                    <Link
+                      to="/profile"
+                      className="user-dropdown-item"
+                      role="menuitem"
+                      onClick={() => setProfileMenuOpen(false)}
+                    >
+                      <User size={15} /> My Profile
+                    </Link>
+                    <Link
+                      to="/my-projects"
+                      className="user-dropdown-item"
+                      role="menuitem"
+                      onClick={() => setProfileMenuOpen(false)}
+                    >
+                      <FolderKanban size={15} /> My Projects
+                    </Link>
+                    <Link
+                      to="/settings"
+                      className="user-dropdown-item"
+                      role="menuitem"
+                      onClick={() => setProfileMenuOpen(false)}
+                    >
+                      <Settings size={15} /> Settings
+                    </Link>
+                    <div className="user-dropdown-divider" />
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="user-dropdown-item user-dropdown-logout"
+                      role="menuitem"
+                    >
+                      <LogOut size={15} /> Sign Out
+                    </button>
+                  </div>
+                )}
               </div>
             </>
           ) : (

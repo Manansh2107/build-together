@@ -4,11 +4,11 @@ BuildTogether is a modern web application designed for university students to di
 
 ## ✨ Features
 
-- **Project Discovery**: Explore student projects across various categories (Education, Campus Life, Health & Fitness, etc.).
-- **Teammate Matching**: Find peers with skills in React, Python, UI/UX, Node.js, and more.
+- **Project Discovery**: Explore student projects across various categories with debounced search, sorting, filtering, and pagination, plus a **Live Open-Source GitHub Explorer** powered by the GitHub REST API (with loading, empty, error, and retry states).
+- **Teammate Matching**: Find peers with skills in React, Python, UI/UX, Node.js, and more, plus live GitHub Portfolio repo lookup on student profiles.
 - **Bookmarks & Saved Projects (Redux Toolkit)**: Real-time global bookmarking system powered by Redux Toolkit (`createSlice`, `useDispatch`, `useSelector`) with live badge counters in the navigation bar.
-- **Project Creation**: Create projects with team size, tech stack, goal, and required skills.
-- **Task Management & Progress**: Interactive workspace with real-time dynamic progress calculation.
+- **Project Creation & Workspace**: Nested React Router workspace (`Overview`, `Tasks`, `Team`, `Activity`) with full Task CRUD (create, toggle, inline edit, delete) and real-time dynamic progress calculation.
+- **UI & Production Polish**: Global toast notifications, Error Boundary, accessible modals & account dropdown menu, `React.lazy` + `Suspense` route code splitting, and `React.memo` / `useMemo` / `useCallback` / `useRef` optimizations.
 - **Authentication**:
   - Secure login & sign up with email and password.
   - Indian mobile number (10 digits) validation (`6-9` starting digits).
@@ -19,10 +19,12 @@ BuildTogether is a modern web application designed for university students to di
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: React 18
+- **Frontend**: React 18 (`React.lazy`, `Suspense`, `memo`, `useMemo`, `useCallback`, `useRef`)
 - **State Management**: Redux Toolkit (`@reduxjs/toolkit` & `react-redux`) & React Context API
+- **Testing**: Jest & React Testing Library (`@testing-library/react`, `@testing-library/jest-dom`)
+- **APIs**: GitHub REST API (`fetch` with `AbortController` & retry handling) & Google OAuth 2.0 GIS SDK
 - **Build Tool**: Vite
-- **Routing**: React Router DOM v6
+- **Routing**: React Router DOM v6 (protected & nested `<Outlet />` routes)
 - **Icons**: Lucide React
 - **Styling**: Modern CSS with CSS Variables & Responsive Design
 - **Persistent Storage**: Browser `localStorage`
@@ -59,5 +61,7 @@ Ensure you have [Node.js](https://nodejs.org/) installed on your machine.
 ## 📜 Available Scripts
 
 - `npm run dev`: Runs the local development server.
-- `npm run build`: Compiles and bundles the production app.
+- `npm run build`: Compiles and bundles the production app with code splitting.
 - `npm run preview`: Previews the production build locally.
+- `npm test`: Runs unit, integration, and UI tests with Jest and React Testing Library.
+- `npm run test:watch`: Runs Jest in interactive watch mode.

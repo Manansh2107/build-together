@@ -1,8 +1,9 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect, useCallback } from 'react';
 import { initialUsers } from '../data/users';
 import { initialProjects } from '../data/projects';
 import { initialTasks } from '../data/tasks';
 import { initialNotifications } from '../data/notifications';
+import { useToast } from './ToastContext';
 
 export const AppContext = createContext();
 
@@ -74,6 +75,7 @@ const sanitizeProjects = (projList) => {
 };
 
 export const AppProvider = ({ children }) => {
+  const { addToast } = useToast();
   // Always start locked on page load/reload so the user must sign in first
   const [currentUser, setCurrentUser] = useState(() => {
     try {
@@ -255,6 +257,7 @@ export const AppProvider = ({ children }) => {
     }
 
     setCurrentUser(found);
+    addToast(`Welcome back, ${found.name}!`, 'success');
     return { success: true, user: found };
   };
 
@@ -299,6 +302,7 @@ export const AppProvider = ({ children }) => {
     };
     setCurrentUser(newUser);
     setUsers(prev => [...prev, newUser]);
+    addToast(`Account created! Welcome, ${newUser.name}.`, 'success');
     return { success: true, user: newUser };
   };
 
@@ -400,17 +404,19 @@ export const AppProvider = ({ children }) => {
     return { success: true, message: 'Password reset successfully! You can now log in with your new password.' };
   };
 
-  const logoutUser = () => {
+  const logoutUser = useCallback(() => {
     setCurrentUser(null);
     localStorage.removeItem('bt_user');
-  };
+    addToast('Signed out successfully.', 'info');
+  }, [addToast]);
 
-  const updateProfile = (updatedFields) => {
+  const updateProfile = useCallback((updatedFields) => {
     if (!currentUser) return;
     const updated = { ...currentUser, ...updatedFields };
     setCurrentUser(updated);
     setUsers(prev => prev.map(u => u.id === currentUser.id ? updated : u));
-  };
+    addToast('Profile updated!', 'success');
+  }, [currentUser, addToast]);
 
   // Project Actions
   const addProject = (projectData) => {
@@ -444,6 +450,7 @@ export const AppProvider = ({ children }) => {
 
     setProjects(prev => [newProj, ...prev]);
     logActivity(newId, `${currentUser.name} created project "${newProj.title}".`, 'project');
+    addToast(`Project "${newProj.title}" created!`, 'success');
 
     // Update current user created projects list
     if (currentUser) {
@@ -466,13 +473,16 @@ export const AppProvider = ({ children }) => {
         `${currentUser?.name || 'Project lead'} updated project status to "${updatedFields.status}".`,
         'project'
       );
+      addToast(`Project status updated to "${updatedFields.status}".`, 'info');
     } else {
       logActivity(projectId, `${currentUser?.name || 'Project lead'} updated project details.`, 'project');
+      addToast('Project details saved.', 'success');
     }
   };
 
   const deleteProject = (projectId) => {
     setProjects(prev => prev.filter(p => p.id !== projectId));
+    addToast('Project deleted.', 'info');
     setTasks(prev => prev.filter(t => t.projectId !== projectId));
     setActivities(prev => prev.filter(a => a.projectId !== projectId));
     setInvitations(prev => prev.filter(inv => inv.projectId !== projectId));
@@ -518,6 +528,7 @@ export const AppProvider = ({ children }) => {
     setCurrentUser(updatedUser);
     setUsers(prev => prev.map(u => (u.id === currentUser.id ? updatedUser : u)));
     logActivity(projectId, `${currentUser.name} left the project team.`, 'team');
+    addToast(`You left "${proj.title}".`, 'info');
     return { success: true };
   };
 
@@ -557,6 +568,7 @@ export const AppProvider = ({ children }) => {
     };
     setNotifications(prev => [newNotif, ...prev]);
     logActivity(projectId, `${currentUser?.name || 'Owner'} invited ${target.name} as ${role}.`, 'team');
+    addToast(`Invitation sent to ${target.name}!`, 'success');
 
     return { success: true };
   };
@@ -617,6 +629,7 @@ export const AppProvider = ({ children }) => {
     };
     setNotifications(prev => [newNotif, ...prev]);
     logActivity(projectId, `${userToJoin.name} joined the project team.`, 'team');
+    addToast(`Joined "${proj.title}"!`, 'success');
 
     return { success: true };
   };
@@ -633,7 +646,21 @@ export const AppProvider = ({ children }) => {
     };
     setTasks(prev => [...prev, newTask]);
     logActivity(projectId, `${currentUser?.name || 'Team'} added task "${title}" (${priority} priority).`, 'task');
+    addToast(`Task "${title}" added.`, 'success');
   };
+
+  const updateTask = useCallback((taskId, updatedFields) => {
+    const targetTask = tasks.find(t => t.id === taskId);
+    setTasks(prev => prev.map(t => (t.id === taskId ? { ...t, ...updatedFields } : t)));
+    if (targetTask) {
+      logActivity(
+        targetTask.projectId,
+        `${currentUser?.name || 'Team'} updated task "${updatedFields.title || targetTask.title}".`,
+        'task'
+      );
+      addToast('Task updated.', 'success');
+    }
+  }, [tasks, currentUser, addToast]);
 
   const toggleTaskStatus = (taskId) => {
     const targetTask = tasks.find(t => t.id === taskId);
@@ -651,6 +678,10 @@ export const AppProvider = ({ children }) => {
         `${currentUser?.name || 'Team'} marked "${targetTask.title}" as ${nextStatus}.`,
         'task'
       );
+      addToast(
+        nextStatus === 'completed' ? `Task "${targetTask.title}" completed!` : `Task reopened.`,
+        nextStatus === 'completed' ? 'success' : 'info'
+      );
     }
   };
 
@@ -663,11 +694,13 @@ export const AppProvider = ({ children }) => {
         `${currentUser?.name || 'Team'} deleted task "${targetTask.title}".`,
         'task'
       );
+      addToast('Task deleted.', 'info');
     }
   };
 
   const updatePreferences = (newPrefs) => {
     setPreferences(prev => ({ ...prev, ...newPrefs }));
+    addToast('Preferences saved!', 'success');
   };
 
   // Notification Actions
@@ -723,6 +756,7 @@ export const AppProvider = ({ children }) => {
         inviteTeammate,
         joinProjectRequest,
         addTask,
+        updateTask,
         toggleTaskStatus,
         deleteTask,
         markNotificationRead,

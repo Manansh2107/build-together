@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { User, Clock, Award } from 'lucide-react';
 import { Button } from '../Button/Button';
 import './UserCard.css';
 
-export const UserCard = ({ user, onInvite = null }) => {
+export const UserCard = memo(({ user, onInvite = null }) => {
   const {
     id,
     name,
@@ -70,4 +70,4 @@ export const UserCard = ({ user, onInvite = null }) => {
       </div>
     </div>
   );
-};
+});

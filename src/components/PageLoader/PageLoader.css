@@ -1,0 +1,21 @@
+.page-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-3xl) var(--spacing-lg);
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.page-loader-spinner {
+  color: var(--color-evergreen);
+  animation: pageSpin 0.8s linear infinite;
+}
+
+@keyframes pageSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

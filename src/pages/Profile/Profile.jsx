@@ -1,11 +1,12 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { User, Award, Clock, Mail, Edit, Save, Check, FolderKanban, Github } from 'lucide-react';
+import { User, Award, Clock, Mail, Edit, Save, Check, FolderKanban, Github, Star, GitFork, ExternalLink, RefreshCw, AlertCircle, Loader2 } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
 import { Button } from '../../components/Button/Button';
 import { Input } from '../../components/Input/Input';
 import { ProjectCard } from '../../components/ProjectCard/ProjectCard';
 import { GoogleLogo } from '../../components/SocialAuthModal/SocialAuthModal';
+import { fetchGithubUserWithRepos } from '../../services/githubApi';
 import './Profile.css';
 
 export const Profile = () => {
@@ -20,6 +21,18 @@ export const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editError, setEditError] = useState('');
   const [saveSuccess, setSaveSuccess] = useState(false);
+
+  // Live GitHub Profile & Repositories REST API state
+  const [githubLookupInput, setGithubLookupInput] = useState(
+    () => targetUser?.githubUsername || 'Manansh2107'
+  );
+  const [githubQueryUser, setGithubQueryUser] = useState(
+    () => targetUser?.githubUsername || 'Manansh2107'
+  );
+  const [githubData, setGithubData] = useState(null);
+  const [githubLoading, setGithubLoading] = useState(false);
+  const [githubError, setGithubError] = useState('');
+  const [githubRetryTick, setGithubRetryTick] = useState(0);
 
   // Form state for self-editing
   const [editForm, setEditForm] = useState({
@@ -45,9 +58,50 @@ export const Profile = () => {
       interests: (targetUser.interests || []).join(', '),
       availability: targetUser.availability || '10 hrs/week'
     });
+    const nextGh = targetUser.githubUsername || 'Manansh2107';
+    setGithubLookupInput(nextGh);
+    setGithubQueryUser(nextGh);
     setIsEditing(false);
     setEditError('');
   }, [targetUser?.id]);
+
+  useEffect(() => {
+    if (activeTab !== 'github' || !githubQueryUser) return;
+    const controller = new AbortController();
+    setGithubLoading(true);
+    setGithubError('');
+
+    fetchGithubUserWithRepos(githubQueryUser, { signal: controller.signal })
+      .then((res) => setGithubData(res))
+      .catch((err) => {
+        if (err.name === 'AbortError') return;
+        setGithubError(err?.message || 'Unable to load GitHub data.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setGithubLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [activeTab, githubQueryUser, githubRetryTick]);
+
+  const handleGithubLookupSubmit = useCallback(
+    (e) => {
+      e.preventDefault();
+      const cleaned = githubLookupInput.trim().replace(/^@/, '');
+      if (!cleaned) {
+        setGithubError('Please enter a GitHub username.');
+        return;
+      }
+      if (cleaned === githubQueryUser) {
+        setGithubRetryTick((t) => t + 1);
+      } else {
+        setGithubQueryUser(cleaned);
+      }
+    },
+    [githubLookupInput, githubQueryUser]
+  );
 
   if (!targetUser) {
     return (
@@ -61,8 +115,12 @@ export const Profile = () => {
   }
 
   // Filter projects associated with target user
-  const userProjects = projects.filter(p =>
-    p.ownerId === targetUser.id || p.members.some(m => m.id === targetUser.id)
+  const userProjects = useMemo(
+    () =>
+      projects.filter(
+        (p) => p.ownerId === targetUser.id || p.members.some((m) => m.id === targetUser.id)
+      ),
+    [projects, targetUser.id]
   );
 
   const handleSaveProfile = (e) => {
@@ -273,6 +331,13 @@ export const Profile = () => {
             >
               Projects ({userProjects.length})
             </button>
+            <button
+              type="button"
+              className={`tab-btn ${activeTab === 'github' ? 'active' : ''}`}
+              onClick={() => setActiveTab('github')}
+            >
+              GitHub Portfolio
+            </button>
           </div>
 
           <div className="tab-content card">
@@ -337,6 +402,105 @@ export const Profile = () => {
                     <p>No projects associated with this student yet.</p>
                   </div>
                 )}
+              </div>
+            )}
+
+            {activeTab === 'github' && (
+              <div className="tab-pane">
+                <div className="github-lookup-header">
+                  <div>
+                    <h3>Live GitHub Profile & Repositories</h3>
+                    <p className="github-lookup-sub">
+                      Fetch live public repositories using the GitHub REST API.
+                    </p>
+                  </div>
+                  <form onSubmit={handleGithubLookupSubmit} className="github-lookup-form">
+                    <input
+                      type="text"
+                      value={githubLookupInput}
+                      onChange={(e) => setGithubLookupInput(e.target.value)}
+                      placeholder="GitHub username (e.g. octocat)"
+                      className="github-lookup-input"
+                      aria-label="GitHub username"
+                    />
+                    <Button type="submit" variant="copper" size="sm">
+                      Fetch Repos
+                    </Button>
+                  </form>
+                </div>
+
+                {githubLoading ? (
+                  <div className="github-api-state" role="status">
+                    <Loader2 size={24} className="github-api-spinner" />
+                    <span>Loading GitHub profile for @{githubQueryUser}...</span>
+                  </div>
+                ) : githubError ? (
+                  <div className="empty-state" role="alert">
+                    <AlertCircle size={36} className="github-api-error-icon" />
+                    <h4>Could not load GitHub profile</h4>
+                    <p className="empty-state-desc">{githubError}</p>
+                    <Button
+                      variant="copper"
+                      size="sm"
+                      icon={RefreshCw}
+                      onClick={() => setGithubRetryTick((t) => t + 1)}
+                    >
+                      Retry
+                    </Button>
+                  </div>
+                ) : githubData ? (
+                  <div className="github-profile-result">
+                    <div className="github-user-summary">
+                      <img
+                        src={githubData.user.avatar_url}
+                        alt={githubData.user.login}
+                        className="github-user-avatar"
+                      />
+                      <div>
+                        <h4>{githubData.user.name || githubData.user.login}</h4>
+                        <p className="github-user-handle">
+                          @{githubData.user.login} • {githubData.user.public_repos} public repos • {githubData.user.followers} followers
+                        </p>
+                      </div>
+                      <a
+                        href={githubData.user.html_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-outline btn-sm"
+                        style={{ marginLeft: 'auto' }}
+                      >
+                        Open GitHub <ExternalLink size={14} />
+                      </a>
+                    </div>
+
+                    {githubData.repos.length > 0 ? (
+                      <div className="grid-2">
+                        {githubData.repos.map((repo) => (
+                          <div key={repo.id} className="card github-mini-repo">
+                            <div className="github-mini-top">
+                              <a href={repo.html_url} target="_blank" rel="noreferrer" className="github-mini-name">
+                                {repo.name}
+                              </a>
+                              <span className="badge badge-evergreen">{repo.language || 'Code'}</span>
+                            </div>
+                            <p className="github-mini-desc">
+                              {repo.description || 'No description available.'}
+                            </p>
+                            <div className="github-mini-stats">
+                              <span><Star size={13} /> {repo.stargazers_count}</span>
+                              <span><GitFork size={13} /> {repo.forks_count}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="empty-state">
+                        <Github size={32} className="empty-state-icon" />
+                        <p>No public repositories found for @{githubData.user.login}.</p>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
