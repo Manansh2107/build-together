@@ -7,7 +7,7 @@ import { Button } from '../../components/Button/Button';
 import { AppContext } from '../../context/AppContext';
 import { useDebounce } from '../../hooks/useDebounce';
 import { searchGithubRepositories } from '../../services/githubApi';
-import { FolderSearch, Github, Star, GitFork, ExternalLink, RefreshCw, AlertCircle, Loader2 } from 'lucide-react';
+import { FolderKanban, FolderSearch, Github, Star, GitFork, ExternalLink, RefreshCw, AlertCircle, Loader2 } from 'lucide-react';
 import './ExploreProjects.css';
 
 const PAGE_SIZE = 6;
@@ -147,25 +147,28 @@ export const ExploreProjects = () => {
         </p>
       </div>
 
-      {/* Mode Switch Tabs */}
-      <div className="explore-mode-tabs" role="tablist" aria-label="Explore source">
+      {/* Mode Switch Buttons */}
+      <div className="mode-btn-group explore-mode-tabs" role="tablist" aria-label="Explore source">
         <button
           type="button"
           role="tab"
           aria-selected={activeMode === 'student'}
-          className={`tab-btn ${activeMode === 'student' ? 'active' : ''}`}
+          className={`mode-btn ${activeMode === 'student' ? 'active' : ''}`}
           onClick={() => setActiveMode('student')}
         >
-          Student Projects ({projects.length})
+          <FolderKanban size={16} aria-hidden="true" />
+          <span>Student Projects</span>
+          <span className="mode-btn-count">{projects.length}</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={activeMode === 'github'}
-          className={`tab-btn ${activeMode === 'github' ? 'active' : ''}`}
+          className={`mode-btn ${activeMode === 'github' ? 'active' : ''}`}
           onClick={() => setActiveMode('github')}
         >
-          <Github size={16} /> Open-Source GitHub Inspiration
+          <Github size={16} aria-hidden="true" />
+          <span>Open-Source GitHub Inspiration</span>
         </button>
       </div>
 

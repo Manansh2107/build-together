@@ -61,42 +61,62 @@ export const MyProjects = () => {
         </Link>
       </div>
 
-      {/* Tabs */}
-      <div className="my-projects-tabs">
+      {/* Filter Buttons */}
+      <div className="mode-btn-group my-projects-tabs" role="tablist" aria-label="My projects filter">
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'all' ? 'active' : ''}`}
+          role="tab"
+          aria-selected={activeTab === 'all'}
+          className={`mode-btn ${activeTab === 'all' ? 'active' : ''}`}
           onClick={() => setActiveTab('all')}
         >
-          All Projects ({myAll.length})
+          <FolderKanban size={16} aria-hidden="true" />
+          <span>All Projects</span>
+          <span className="mode-btn-count">{myAll.length}</span>
         </button>
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'saved' ? 'active' : ''}`}
+          role="tab"
+          aria-selected={activeTab === 'saved'}
+          className={`mode-btn ${activeTab === 'saved' ? 'active' : ''}`}
           onClick={() => setActiveTab('saved')}
         >
-          Saved / Bookmarked ({savedProjects.length})
+          <Bookmark size={16} aria-hidden="true" />
+          <span>Saved / Bookmarked</span>
+          <span className="mode-btn-count">{savedProjects.length}</span>
         </button>
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'created' ? 'active' : ''}`}
+          role="tab"
+          aria-selected={activeTab === 'created'}
+          className={`mode-btn ${activeTab === 'created' ? 'active' : ''}`}
           onClick={() => setActiveTab('created')}
         >
-          Created ({myCreated.length})
+          <Sparkles size={16} aria-hidden="true" />
+          <span>Created</span>
+          <span className="mode-btn-count">{myCreated.length}</span>
         </button>
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'joined' ? 'active' : ''}`}
+          role="tab"
+          aria-selected={activeTab === 'joined'}
+          className={`mode-btn ${activeTab === 'joined' ? 'active' : ''}`}
           onClick={() => setActiveTab('joined')}
         >
-          Joined ({myJoined.length})
+          <Users size={16} aria-hidden="true" />
+          <span>Joined</span>
+          <span className="mode-btn-count">{myJoined.length}</span>
         </button>
         <button
           type="button"
-          className={`tab-btn ${activeTab === 'completed' ? 'active' : ''}`}
+          role="tab"
+          aria-selected={activeTab === 'completed'}
+          className={`mode-btn ${activeTab === 'completed' ? 'active' : ''}`}
           onClick={() => setActiveTab('completed')}
         >
-          Completed ({myCompleted.length})
+          <FolderCheck size={16} aria-hidden="true" />
+          <span>Completed</span>
+          <span className="mode-btn-count">{myCompleted.length}</span>
         </button>
       </div>
 

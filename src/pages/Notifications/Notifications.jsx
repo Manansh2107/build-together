@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { Bell, CheckCheck, Inbox } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, Inbox } from 'lucide-react';
 import { AppContext } from '../../context/AppContext';
 import { NotificationItem } from '../../components/NotificationItem/NotificationItem';
 import { Button } from '../../components/Button/Button';
@@ -31,21 +31,29 @@ export const Notifications = () => {
         )}
       </div>
 
-      {/* Filter Tabs */}
-      <div className="notif-tabs">
+      {/* Filter Buttons */}
+      <div className="mode-btn-group notif-tabs" role="tablist" aria-label="Notification filter">
         <button
           type="button"
-          className={`tab-btn ${filter === 'all' ? 'active' : ''}`}
+          role="tab"
+          aria-selected={filter === 'all'}
+          className={`mode-btn ${filter === 'all' ? 'active' : ''}`}
           onClick={() => setFilter('all')}
         >
-          All Notifications ({notifications.length})
+          <Bell size={16} aria-hidden="true" />
+          <span>All Notifications</span>
+          <span className="mode-btn-count">{notifications.length}</span>
         </button>
         <button
           type="button"
-          className={`tab-btn ${filter === 'unread' ? 'active' : ''}`}
+          role="tab"
+          aria-selected={filter === 'unread'}
+          className={`mode-btn ${filter === 'unread' ? 'active' : ''}`}
           onClick={() => setFilter('unread')}
         >
-          Unread ({unreadCount})
+          <BellRing size={16} aria-hidden="true" />
+          <span>Unread</span>
+          <span className="mode-btn-count">{unreadCount}</span>
         </button>
       </div>
 
